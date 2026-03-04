@@ -2,134 +2,457 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <title>Oracle → PostgreSQL Migration</title>
     <meta name="viewport" content="width=device-width, initial-scale=1">
-
-    <!-- Bootstrap 5 CDN -->
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
-
+    <title>Oracle to PostgreSQL Migration Console</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700&display=swap" rel="stylesheet">
     <style>
+        :root {
+            --bg: #f3f6fb;
+            --surface: #ffffff;
+            --surface-soft: #f9fbff;
+            --border: #d8e1ee;
+            --text-main: #1f2a37;
+            --text-muted: #5b6472;
+            --primary: #1f6feb;
+            --primary-hover: #1857ba;
+            --danger: #b42318;
+            --success: #027a48;
+            --terminal-bg: #0f172a;
+            --terminal-text: #d3e4ff;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
         body {
-            background: linear-gradient(135deg, #1e3c72, #2a5298);
+            margin: 0;
             min-height: 100vh;
+            background: linear-gradient(180deg, #f8fbff, var(--bg));
+            color: var(--text-main);
+            font-family: "Manrope", "Segoe UI", sans-serif;
+            padding: 28px 16px;
+        }
+
+        .shell {
+            max-width: 1040px;
+            margin: 0 auto;
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            background: var(--surface);
+            box-shadow: 0 16px 40px rgba(16, 24, 40, 0.08);
+            overflow: hidden;
+            animation: reveal 0.6s ease-out;
+        }
+
+        @keyframes reveal {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .topbar {
+            padding: 16px 22px;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            justify-content: space-between;
+            gap: 12px;
+            align-items: center;
+            background: var(--surface-soft);
+        }
+
+        .title {
+            margin: 0;
+            font-size: 1.05rem;
+            font-weight: 700;
+            letter-spacing: 0.1px;
+        }
+
+        .status-chip {
+            font-size: 0.8rem;
+            font-weight: 600;
+            color: var(--text-muted);
+            border: 1px solid var(--border);
+            border-radius: 999px;
+            padding: 6px 12px;
+            white-space: nowrap;
+            background: #fff;
+        }
+
+        .content {
+            padding: 22px;
+            display: grid;
+            gap: 18px;
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(280px, 1fr));
+            gap: 16px;
+        }
+
+        .panel {
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            background: #fff;
+            padding: 16px;
+        }
+
+        .panel h2 {
+            margin: 0 0 14px;
+            font-size: 0.96rem;
+            font-weight: 700;
+            color: var(--text-main);
+        }
+
+        .field {
+            margin-bottom: 12px;
+        }
+
+        .field label {
+            display: block;
+            font-size: 0.82rem;
+            font-weight: 600;
+            color: var(--text-muted);
+            margin-bottom: 6px;
+        }
+
+        .field input {
+            width: 100%;
+            border: 1px solid var(--border);
+            background: #fff;
+            color: var(--text-main);
+            border-radius: 8px;
+            padding: 10px;
+            font-family: inherit;
+            font-size: 0.94rem;
+            outline: none;
+        }
+
+        .field input:focus {
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(31, 111, 235, 0.16);
+        }
+
+        .actions {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+        }
+
+        .btn {
+            border: 0;
+            border-radius: 8px;
+            padding: 12px 16px;
+            font-family: inherit;
+            font-size: 0.9rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: transform 0.12s ease, box-shadow 0.12s ease;
+        }
+
+        .btn:disabled {
+            opacity: 0.55;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+
+        .btn-primary {
+            color: #fff;
+            background: var(--primary);
+            box-shadow: 0 8px 20px rgba(31, 111, 235, 0.24);
+        }
+
+        .btn-primary:hover:not(:disabled) {
+            transform: translateY(-1px);
+            background: var(--primary-hover);
+        }
+
+        .progress-wrap {
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 16px;
+            background: #fff;
+        }
+
+        .progress-head {
+            display: flex;
+            justify-content: space-between;
+            align-items: baseline;
+            margin-bottom: 8px;
+            gap: 10px;
+        }
+
+        .progress-head h3 {
+            margin: 0;
+            font-size: 0.9rem;
+            font-weight: 700;
+            color: var(--text-main);
+        }
+
+        .meter {
+            height: 16px;
+            background: #edf2fb;
+            border: 1px solid var(--border);
+            border-radius: 999px;
+            overflow: hidden;
+        }
+
+        .bar {
+            height: 100%;
+            width: 0;
+            background: linear-gradient(90deg, #2f80ed, #1f6feb);
+            transition: width 0.35s ease;
+        }
+
+        .meta {
+            margin-top: 8px;
+            color: var(--text-muted);
+            font-size: 0.85rem;
+        }
+
+        .terminal {
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            background: var(--terminal-bg);
+            overflow: hidden;
+        }
+
+        .terminal-head {
+            background: #111827;
+            border-bottom: 1px solid #1f2937;
+            padding: 9px 11px;
             display: flex;
             align-items: center;
-            justify-content: center;
+            gap: 8px;
         }
 
-        .card {
-            border: none;
-            border-radius: 15px;
-            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+        .dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 999px;
+            display: inline-block;
         }
 
-        .card-header {
-            background: #0d6efd;
-            color: white;
-            font-size: 22px;
-            font-weight: 600;
-            text-align: center;
-            border-radius: 15px 15px 0 0 !important;
+        .dot.red { background: var(--danger); }
+        .dot.yellow { background: #ffbd2e; }
+        .dot.green { background: #27c93f; }
+
+        .terminal-title {
+            margin-left: 8px;
+            font-size: 0.78rem;
+            color: #b3bfd1;
         }
 
-        .btn-migrate {
-            background: #0d6efd;
-            border: none;
-            font-weight: 600;
-            padding: 10px;
+        #logScreen {
+            margin: 0;
+            min-height: 220px;
+            max-height: 280px;
+            overflow: auto;
+            padding: 13px;
+            color: var(--terminal-text);
+            font-size: 0.85rem;
+            line-height: 1.45;
+            white-space: pre-wrap;
+            font-family: "Consolas", "Courier New", monospace;
         }
 
-        .btn-migrate:hover {
-            background: #0b5ed7;
+        .error {
+            color: var(--danger);
         }
 
-        .form-section-title {
-            font-weight: 600;
-            color: #2a5298;
-            margin-top: 15px;
-        }
+        @media (max-width: 860px) {
+            .grid {
+                grid-template-columns: 1fr;
+            }
 
-        .success-message {
-            font-weight: 600;
-            color: green;
-            text-align: center;
-            margin-top: 15px;
-        }
-
-        .error-message {
-            font-weight: 600;
-            color: red;
-            text-align: center;
-            margin-top: 15px;
+            .topbar {
+                flex-direction: column;
+                align-items: flex-start;
+            }
         }
     </style>
 </head>
 <body>
+    <main class="shell">
+        <section class="topbar">
+            <h1 class="title">Oracle to Postgresql Migration Tool </h1>
+            <div id="globalStatus" class="status-chip">IDLE</div>
+        </section>
 
-<div class="container">
-    <div class="row justify-content-center">
-        <div class="col-lg-8 col-md-10">
-            <div class="card">
-                <div class="card-header">
-                    🚀 Oracle to PostgreSQL Migration Tool
+        <section class="content">
+            <form id="migrationForm">
+                <div class="grid">
+                    <article class="panel">
+                        <h2>Source Server Oracle</h2>
+                        <div class="field">
+                            <label for="ora_host">Oracle Host</label>
+                            <input id="ora_host" name="ora_host" placeholder="192.168.1.20" required>
+                        </div>
+                        <div class="field">
+                            <label for="ora_sid">Oracle Database</label>
+                            <input id="ora_sid" name="ora_sid" placeholder="ORCL" required>
+                        </div>
+                        <div class="field">
+                            <label for="ora_user">Oracle Username</label>
+                            <input id="ora_user" name="ora_user" placeholder="system" required>
+                        </div>
+                        <div class="field">
+                            <label for="ora_pass">Oracle Password</label>
+                            <input id="ora_pass" name="ora_pass" type="password" required>
+                        </div>
+                    </article>
+
+                    <article class="panel">
+                        <h2>Target Server PostgreSQL</h2>
+                        <div class="field">
+                            <label for="pg_host">PostgreSQL Host</label>
+                            <input id="pg_host" name="pg_host" placeholder="127.0.0.1" required>
+                        </div>
+                        <div class="field">
+                            <label for="pg_db">Database Name</label>
+                            <input id="pg_db" name="pg_db" placeholder="migration_db" required>
+                        </div>
+                        <div class="field">
+                            <label for="pg_user">PostgreSQL Username</label>
+                            <input id="pg_user" name="pg_user" placeholder="postgres" required>
+                        </div>
+                        <div class="field">
+                            <label for="pg_pass">PostgreSQL Password</label>
+                            <input id="pg_pass" name="pg_pass" type="password" required>
+                        </div>
+                    </article>
                 </div>
-                <div class="card-body p-4">
 
-                    <form method="POST">
-
-                        <div class="form-section-title">Oracle Connection</div>
-                        <div class="row">
-                            <div class="col-md-6 mb-3">
-                                <input class="form-control" name="ora_host" placeholder="Oracle Host" required>
-                            </div>
-                            <div class="col-md-6 mb-3">
-                                <input class="form-control" name="ora_sid" placeholder="Oracle SID" required>
-                            </div>
-                            <div class="col-md-6 mb-3">
-                                <input class="form-control" name="ora_user" placeholder="Oracle Username" required>
-                            </div>
-                            <div class="col-md-6 mb-3">
-                                <input type="password" class="form-control" name="ora_pass" placeholder="Oracle Password" required>
-                            </div>
-                        </div>
-
-                        <div class="form-section-title">PostgreSQL Connection</div>
-                        <div class="row">
-                            <div class="col-md-6 mb-3">
-                                <input class="form-control" name="pg_host" placeholder="PostgreSQL Host" required>
-                            </div>
-                            <div class="col-md-6 mb-3">
-                                <input class="form-control" name="pg_db" placeholder="Database Name" required>
-                            </div>
-                            <div class="col-md-6 mb-3">
-                                <input class="form-control" name="pg_user" placeholder="PostgreSQL Username" required>
-                            </div>
-                            <div class="col-md-6 mb-3">
-                                <input type="password" class="form-control" name="pg_pass" placeholder="PostgreSQL Password" required>
-                            </div>
-                        </div>
-
-                        <div class="d-grid mt-3">
-                            <button type="submit" class="btn btn-migrate btn-lg">
-                                Start Migration
-                            </button>
-                        </div>
-
-                    </form>
-
-                    {% if message %}
-                        {% if "Error" in message %}
-                            <div class="error-message">{{ message }}</div>
-                        {% else %}
-                            <div class="success-message">{{ message }}</div>
-                        {% endif %}
-                    {% endif %}
-
+                <div class="actions">
+                    <button id="startBtn" class="btn btn-primary" type="submit">Start Migration</button>
                 </div>
-            </div>
-        </div>
-    </div>
-</div>
+            </form>
 
+            <section class="progress-wrap">
+                <div class="progress-head">
+                    <h3>Migration Progress</h3>
+                    <strong id="progressText">0%</strong>
+                </div>
+                <div class="meter">
+                    <div id="progressBar" class="bar"></div>
+                </div>
+                <div id="statusMessage" class="meta">Waiting for migration start.</div>
+            </section>
+
+            <section class="terminal">
+                <div class="terminal-head">
+                    <span class="dot red"></span>
+                    <span class="dot yellow"></span>
+                    <span class="dot green"></span>
+                    <span class="terminal-title">backend log</span>
+                </div>
+                <pre id="logScreen">[SYSTEM] Ready.</pre>
+            </section>
+        </section>
+    </main>
+
+    <script>
+        const form = document.getElementById("migrationForm");
+        const startBtn = document.getElementById("startBtn");
+        const progressBar = document.getElementById("progressBar");
+        const progressText = document.getElementById("progressText");
+        const statusMessage = document.getElementById("statusMessage");
+        const logScreen = document.getElementById("logScreen");
+        const globalStatus = document.getElementById("globalStatus");
+        let pollTimer = null;
+
+        function setProgress(value) {
+            const percent = Math.max(0, Math.min(100, Number(value) || 0));
+            progressBar.style.width = `${percent}%`;
+            progressText.textContent = `${percent}%`;
+        }
+
+        function renderLogs(logs) {
+            if (!Array.isArray(logs) || logs.length === 0) {
+                logScreen.textContent = "[SYSTEM] No logs yet.";
+                return;
+            }
+            logScreen.textContent = logs.join("\n");
+            logScreen.scrollTop = logScreen.scrollHeight;
+        }
+
+        async function pollStatus(jobId) {
+            try {
+                const response = await fetch(`/migration-status/${jobId}`);
+                const data = await response.json();
+
+                if (!response.ok) {
+                    throw new Error(data.error || "Status request failed");
+                }
+
+                setProgress(data.progress);
+                statusMessage.textContent = data.message || "Running";
+                renderLogs(data.logs);
+                globalStatus.textContent = String(data.status || "unknown").toUpperCase();
+
+                if (data.status === "completed" || data.status === "failed") {
+                    clearInterval(pollTimer);
+                    pollTimer = null;
+                    startBtn.disabled = false;
+                    if (data.status === "failed") {
+                        statusMessage.classList.add("error");
+                    } else {
+                        statusMessage.classList.remove("error");
+                    }
+                }
+            } catch (error) {
+                clearInterval(pollTimer);
+                pollTimer = null;
+                startBtn.disabled = false;
+                globalStatus.textContent = "ERROR";
+                statusMessage.classList.add("error");
+                statusMessage.textContent = `Error: ${error.message}`;
+            }
+        }
+
+        form.addEventListener("submit", async (event) => {
+            event.preventDefault();
+
+            if (pollTimer) {
+                clearInterval(pollTimer);
+                pollTimer = null;
+            }
+
+            startBtn.disabled = true;
+            statusMessage.classList.remove("error");
+            statusMessage.textContent = "Submitting migration request...";
+            globalStatus.textContent = "QUEUED";
+            setProgress(0);
+            logScreen.textContent = "[SYSTEM] Preparing migration...\n";
+
+            const formData = new FormData(form);
+
+            try {
+                const response = await fetch("/start-migration", {
+                    method: "POST",
+                    body: formData
+                });
+                const data = await response.json();
+
+                if (!response.ok) {
+                    throw new Error(data.error || "Failed to start migration");
+                }
+
+                statusMessage.textContent = "Migration started.";
+                globalStatus.textContent = "RUNNING";
+                pollStatus(data.job_id);
+                pollTimer = setInterval(() => pollStatus(data.job_id), 1000);
+            } catch (error) {
+                startBtn.disabled = false;
+                statusMessage.classList.add("error");
+                statusMessage.textContent = `Error: ${error.message}`;
+                globalStatus.textContent = "ERROR";
+                renderLogs([`[ERROR] ${error.message}`]);
+            }
+        });
+    </script>
 </body>
 </html>
